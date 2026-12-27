@@ -5,10 +5,40 @@ name, model and effort, repo and branch, a bar of the whole context window with 
 auto-compact mark in it, and the plan's weekly limits. One script, and two optional ones
 beside it. It came out of [roest1/dotfiles](https://github.com/roest1/dotfiles) with its history.
 
-![The status line at 136, 100 and 64 columns, always one line: host, model, repo and branch, the context bar filling with its auto-compact mark, and the weekly limits; at 100 columns the Fable figure and the reset time are gone, at 64 the limits, the host and the repo and branch too](demo.gif)
+![The status line under Claude Code's input box as the context fills: the bar lights cell by cell from blue toward red and the token count climbs from 20k, turns orange then red near the 400k mark, and drops back after compaction](context-bar.gif)
 
-The same line at three widths, from made-up input. It refreshes every second, so the bar
-eases to a new fill and a sheen walks along it while Claude is working.
+The context bar over one conversation, sped up: it fills, compaction empties it, and it
+starts again. The line refreshes every second, so the bar eases to a new fill and a sheen
+walks along it while Claude is working.
+
+![The same terminal window with its right edge dragged in and out, then its top corner in a circle. The status line stays one line under the input box: pieces drop as the window narrows and return as it widens](demo.gif)
+
+However the window is resized, the line stays one line. Both clips are real Claude Code in
+WezTerm, with made-up usage numbers, repo and replies.
+
+## Reading the line
+
+- **Host:** the machine the session runs on, as the prompt's `\h` gives it.
+  `STATUSLINE_HOST` in the `env` block of `~/.claude/settings.json` replaces it; empty
+  hides it.
+- **Model** and effort, with `no-think` and `fast` when they apply.
+- **Repo** (or the folder, outside one) and its branch, plus `REBASE`, `MERGING` or
+  `CHERRY-PICKING` mid-operation.
+- **Context bar:** the model's whole window. `│` marks the auto-compact window:
+  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` when set, else 400k on a 1M window, else the window
+  itself. Cells past it are darker. The numbers are tokens used, the mark and the window.
+- **Weekly limit** used, and when it resets.
+
+Claude Code compacts a little before the window it is set to: about 367k at 400k, and about
+967k after `/autocompact 1M`
+([its docs](https://code.claude.com/docs/en/model-config#compaction-near-400k-on-a-1m-model),
+read 2026-12-26). The script does not see a window set by `/autocompact` or the
+`autoCompactWindow` setting, so set the variable to move the mark.
+
+The line never wraps to a second one. When the terminal is too narrow, pieces go, in this
+order: the Fable figure, the reset times, the bar's spare cells, the limits, the host, the
+repo and branch, the bar. The status row drops pieces in the prompt's order: untracked,
+unstaged, staged, ahead/behind, CI, unmerged.
 
 ## Install
 
@@ -47,7 +77,11 @@ To keep up with changes instead, clone this repo and point `command` at
 
 Claude Code tells a status line the plan's all-models weekly figure, not the per-model ones
 (Fable has its own). `statusline-usage.sh` gets those from the endpoint Claude Code's
-`/usage` command reads. **Install it only if you accept what it does:**
+`/usage` command reads.
+
+![Two status lines: statusline.sh alone ends "weekly 47%"; with statusline-usage.sh it ends "weekly (47% all, 65% fable)"](usage.png)
+
+**Install it only if you accept what it does:**
 
 - It reads your Claude Code login token from `~/.claude/.credentials.json` and sends it to
   `api.anthropic.com`, the host it came from. It never prints or stores it.
@@ -70,6 +104,8 @@ off.
 branch: 🌎 or 🔒 for a public or private repo, 🛡️ for a branch with protection rules, and
 the branch's open pull request as a link, `#217`, in the color of its review state (yellow
 pending, green approved, red changes requested, grey draft). Ctrl+click opens it.
+
+![The status line alone shows "app main"; with statusline-github.sh it shows a globe or a lock before the repo, a shield after a protected branch, and #217 in yellow, green, red or grey](github.png)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/roest1/claude-statusline/main/statusline-github.sh \
@@ -102,15 +138,14 @@ Empty hides it. For an icon that is not one double-width emoji, also give its wi
 
 ### The status row
 
-A second row, flush right, says what the prompt's right side says:
+A second row, flush right, says what the prompt's right side says. It is on by default.
 
-```
-1 unmerged  2 staged  1 unstaged  3 untracked  🔼2 🔽1  [11/11 ✅ 22h]
-```
+![The status row in five states: only the CI result on a clean branch; staged, unstaged and untracked counts; commits to push and pull with CI running; an unmerged file mid-rebase with a failed check; and a warning that the temp folder is 84% full](status-row.png)
 
-Those are files left conflicted, the
-working tree, commits to push and to pull, and this commit's GitHub Actions with the age of
-its newest run. It shows only what is true, so a clean, pushed branch shows only its CI.
+It counts files left conflicted, the working tree, and commits to push and to pull, and
+shows this commit's GitHub Actions with the age of its newest run. It shows only what is
+true, so a clean, pushed branch shows only its CI. `⚠️ tmp 84% full` appears when the
+filesystem under Claude Code's temp folder is at least 80% full (`STATUSLINE_TMP_WARN`).
 
 The counts come from one `git status`, run in the background at most every 3 seconds, so
 they trail the tree by a few seconds. That `git status` never takes git's index lock. CI
@@ -144,31 +179,6 @@ What differs there (agy 1.5.29):
   and `refreshInterval` does nothing.
 - No 🌍, 🛡️, pull request or CI: agy does not send the repo's GitHub owner and name, which
   `statusline-github.sh` needs. The status row's counts still show.
-
-## What it shows
-
-![The end of a Claude Code reply, the empty input box, and under it the status line: Opus 5.5 medium, dotfiles main, a context bar with its auto-compact mark at 36k/400k/1M, and weekly 47% all, 65% fable, resets 2d 0h](session.png)
-
-A real session at 136 columns, in a clone of roest1/dotfiles. It predates the host in front of the model; with
-`STATUSLINE_HOST` empty the line still looks like this.
-
-| Part | Meaning |
-| --- | --- |
-| `laptop` | the machine the session runs on, as the prompt's `\h` gives it. `STATUSLINE_HOST` in the `env` block of `~/.claude/settings.json` replaces it; empty hides it |
-| `Opus 5.5 medium` | the model and its effort; `no-think` and `fast` when they apply |
-| `dotfiles main` | the repo (or the folder, outside one) and its branch, plus `REBASE`, `MERGING` or `CHERRY-PICKING` mid-operation |
-| `🌎` `🛡️` `#217` | public (or 🔒 private) repo, protected branch, the branch's open pull request; need `statusline-github.sh` |
-| `▉▉▉│▉▉▉` | the context window. `│` is where auto-compact starts: `CLAUDE_CODE_AUTO_COMPACT_WINDOW` when set, else 400k on a 1M window, else the window itself. Cells past it are darker |
-| `36k/400k/1M` | tokens used, the auto-compact mark, the window |
-| `weekly (47% all, 65% fable)` | the plan's weekly limits; the Fable figure needs `statusline-usage.sh` |
-| `resets 2d 0h` | when the weekly limit resets |
-| `2 staged  1 unstaged  [11/11 ✅ 22h]` | the status row, on a line of its own; see above |
-
-The bar takes whatever width the rest leaves, so the limits end flush right. The line never
-wraps to a second one: when the terminal is too narrow, pieces go, in this order: the Fable
-figure, the reset times, the bar's spare cells, the limits, the host, the repo and branch, the
-bar. The status row drops pieces in the prompt's order: untracked, unstaged, staged,
-ahead/behind, CI, unmerged.
 
 ## Requirements
 
