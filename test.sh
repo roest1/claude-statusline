@@ -41,9 +41,9 @@ for ((c = 40; c <= 200; c += 4)); do
   out="$(draw "$c" "$claude")"
   [[ -n "$out" && "$out" != *$'\n'* ]] && ((${#out} <= c)) || bad+=" $c"
 done
-test -z "$bad"
-check $? "one line, inside the width, from 40 to 200 columns"
-[[ -z "$bad" ]] || printf '      not at:%s\n' "$bad"
+if [[ -z "$bad" ]]; then ok=0; else ok=1; fi
+check "$ok" "one line, inside the width, from 40 to 200 columns"
+((ok == 0)) || printf '      not at:%s\n' "$bad"
 
 agy="$(jq '. + {product: "antigravity", terminal_width: 120} | del(.rate_limits)' <<<"$claude")"
 out="$(draw 120 "$agy")"
