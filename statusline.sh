@@ -16,9 +16,8 @@
 # reader-mode gutters (window_padding, in roest1/dotfiles) already narrow it.
 #
 # The bar is the whole context window (1M on Fable, Opus 5.5, Sonnet 5+). The │ is the
-# auto-compact mark: CLAUDE_CODE_AUTO_COMPACT_WINDOW when set (the variable Claude Code itself
-# reads, and this script inherits its environment), else 400k on a 1M window, else the window
-# itself. Its cells are ▉, a full-height block WezTerm draws itself, so they are the same in
+# auto-compact mark, the window Claude Code measures `used_percentage` against (auto_window,
+# below). Its cells are ▉, a full-height block WezTerm draws itself, so they are the same in
 # every font; the eighth it leaves empty is the gap between segments. Lit cells are coloured by
 # where they sit, cool to hot toward the mark. Cells past the mark are darker: auto mode never
 # gets there.
@@ -155,6 +154,7 @@ vars=$(jq -r '
   "transcript=\(if $agy then "" else .transcript_path // "" end | @sh)",
   "used=\(.context_window.total_input_tokens | n)",
   "size=\(.context_window.context_window_size | n)",
+  "pct=\(.context_window.used_percentage | n)",
   "rl=\(if $agy then {} else .rate_limits // {} end | tojson | @sh)",
   "five=\(if $agy then .quota["\($b)-5h"] // {} | quota else .rate_limits.five_hour | win end | @sh)",
   "week=\(if $agy then .quota["\($b)-weekly"] // {} | quota else .rate_limits.seven_day | win end | @sh)",
@@ -446,6 +446,25 @@ elif [[ -n "${CLAUDE_CODE_AUTO_COMPACT_WINDOW-}" ]]; then
   elif [[ "$v" =~ ^[0-9]+$ ]]; then (( v <= 1000 )) && compact=$(( v * 1000 )) || compact=$v; fi
 fi
 [[ -n "$compact" ]] || { (( size >= 1000000 )) && compact=400000 || compact=$size; }
+# auto_window: the guess above holds only until the first reply. After it, `used_percentage` is
+# `used` as a rounded share of the auto-compact window, which covers what the variable does
+# not: /autocompact, the autoCompactWindow setting, --autocompact, auto-compact off, and a raise
+# Claude Code makes for one conversation. Claude Code 2.1.336 or later; before that it was a
+# share of the whole window. Reading the settings files instead would miss the last two.
+# A whole percent fits a range of windows [lo, hi]: keep the guess while it is in it, so the
+# label does not wander, then the whole window, then the roundest number near the estimate.
+if [[ -z "$agy" ]] && (( used > 0 && pct > 0 && pct < 100 )); then
+  lo=$(( used * 200 / (2 * pct + 1) )) hi=$(( used * 200 / (2 * pct - 1) ))
+  if (( compact < lo || compact > hi )); then
+    if (( size >= lo && size <= hi )); then compact=$size
+    else
+      for step in 100000 10000 1000; do
+        compact=$(( (used * 100 / pct + step / 2) / step * step ))
+        (( compact >= lo && compact <= hi )) && break
+      done
+    fi
+  fi
+fi
 (( compact > size )) && compact=$size
 
 # Its label, "177k/400k/1M": used, the mark, the window. Used is padded to the mark's width

@@ -45,6 +45,21 @@ if [[ -z "$bad" ]]; then ok=0; else ok=1; fi
 check "$ok" "one line, inside the width, from 40 to 200 columns"
 ((ok == 0)) || printf '      not at:%s\n' "$bad"
 
+# The mark follows the window used_percentage is measured against, wherever it was set.
+mark() { # mark <tokens> <used_percentage> <label> <what>
+  local out
+  out="$(draw 160 "$(jq --argjson t "$1" --argjson p "$2" \
+    '.context_window += {total_input_tokens: $t, used_percentage: $p}' <<<"$claude")")"
+  grep -qF -- "$3" <<<"$out"
+  check $? "$4"
+}
+mark 186500 47 '187k/400k/1M' "the mark stays at 400k when the percentage fits it"
+mark 186500 37 '187k/500k/1M' "it moves to a 500k window"
+mark 186500 62 '187k/300k/1M' "it moves to a 300k window"
+mark 186500 19 '187k/1M/1M' "it moves to the window's end with auto-compact off"
+mark 186500 46 '187k/405k/1M' "it follows a window Claude Code raised to 404.3k"
+mark 186500 0 '187k/400k/1M' "it keeps 400k before there is a percentage"
+
 agy="$(jq '. + {product: "antigravity", terminal_width: 120} | del(.rate_limits)' <<<"$claude")"
 out="$(draw 120 "$agy")"
 grep -qF 'Opus 5.6' <<<"$out"
