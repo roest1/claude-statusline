@@ -24,16 +24,21 @@ WezTerm, with made-up usage numbers, repo and replies.
 - **Model** and effort, with `no-think` and `fast` when they apply.
 - **Repo** (or the folder, outside one) and its branch, plus `REBASE`, `MERGING` or
   `CHERRY-PICKING` mid-operation.
-- **Context bar:** the model's whole window. `│` marks the auto-compact window:
-  `CLAUDE_CODE_AUTO_COMPACT_WINDOW` when set, else 400k on a 1M window, else the window
-  itself. Cells past it are darker. The numbers are tokens used, the mark and the window.
+- **Context bar:** the model's whole window. `│` marks the auto-compact window. Cells past it
+  are darker. The numbers are tokens used, the mark and the window.
 - **Weekly limit** used, and when it resets.
 
 Claude Code compacts a little before the window it is set to: about 367k at 400k, and about
 967k after `/autocompact 1M`
 ([its docs](https://code.claude.com/docs/en/model-config#compaction-near-400k-on-a-1m-model),
-read 2026-12-26). The script does not see a window set by `/autocompact` or the
-`autoCompactWindow` setting, so set the variable to move the mark.
+read 2026-12-26).
+
+The mark follows that window however it was set, by `/autocompact`, the `autoCompactWindow`
+setting, `--autocompact` or `CLAUDE_CODE_AUTO_COMPACT_WINDOW`, and moves to the bar's end
+with auto-compact off. The script works it out from the `used_percentage` Claude Code sends
+it, which needs Claude Code 2.1.336 or later. Before a conversation's first reply there is
+no percentage, and the mark is the variable when set, else 400k on a 1M window, else the
+window itself.
 
 The line never wraps to a second one. When the terminal is too narrow, pieces go, in this
 order: the Fable figure, the reset times, the bar's spare cells, the limits, the host, the
