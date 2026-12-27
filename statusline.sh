@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2154  # model, effort, used, ... are set by the jq eval
 # shellcheck disable=SC2153  # IW_PUBLIC, ... are set by icon(), through printf -v
-# Claude Code status line (claude/settings.json, `statusLine`; to install it on its own,
-# README.md beside this file):
+# Claude Code status line (`statusLine` in settings.json; README.md says how to install it):
 #
 #   laptop · Opus 5.5 high · 🌎 dotfiles main 🛡️ #217 · ▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉│▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉▉ 177k/400k/1M · weekly (42% all, 18% fable) · resets 2d 15h
 #
@@ -14,7 +13,7 @@
 # narrower width.
 # The status row under it is a line of its own and drops its own pieces.
 # The width is $COLUMNS, which Claude Code sets on every run from the pty, so WezTerm's
-# reader-mode gutters (wezterm.lua, window_padding) already narrow it.
+# reader-mode gutters (window_padding, in roest1/dotfiles) already narrow it.
 #
 # The bar is the whole context window (1M on Fable, Opus 5.5, Sonnet 5+). The │ is the
 # auto-compact mark: CLAUDE_CODE_AUTO_COMPACT_WINDOW when set (the variable Claude Code itself
@@ -95,7 +94,7 @@ if [[ "${1-}" == --df ]]; then
 fi
 
 # `statusline.sh --setup`: what the line needs outside its own folder, run by whoever installs
-# it (claude/deps.sh in roest1/dotfiles; the README beside this file), never by Claude Code.
+# it (README.md), never by Claude Code.
 # This line draws the branch's pull request, so Claude Code's own PR badge under it would
 # show the same number twice: it turns that off. The switch is `prStatusFooterEnabled` in
 # Claude Code's global config, ~/.claude.json ($CLAUDE_CONFIG_DIR/.claude.json when that is

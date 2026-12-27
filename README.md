@@ -2,8 +2,8 @@
 
 A status line for [Claude Code](https://code.claude.com/docs/en/statusline): the machine's
 name, model and effort, repo and branch, a bar of the whole context window with the
-auto-compact mark in it, and the plan's weekly limits. It is part of
-[roest1/dotfiles](../../README.md), and it is also two files you can install on their own.
+auto-compact mark in it, and the plan's weekly limits. One script, and two optional ones
+beside it. It came out of [roest1/dotfiles](https://github.com/roest1/dotfiles) with its history.
 
 ![The status line at 136, 100 and 64 columns, always one line: host, model, repo and branch, the context bar filling with its auto-compact mark, and the weekly limits; at 100 columns the Fable figure and the reset time are gone, at 64 the limits, the host and the repo and branch too](demo.gif)
 
@@ -14,7 +14,7 @@ eases to a new fill and a sheen walks along it while Claude is working.
 
 ```sh
 mkdir -p ~/.claude/statusline
-curl -fsSL https://raw.githubusercontent.com/roest1/dotfiles/main/claude/statusline/statusline.sh \
+curl -fsSL https://raw.githubusercontent.com/roest1/claude-statusline/main/statusline.sh \
   -o ~/.claude/statusline/statusline.sh
 chmod +x ~/.claude/statusline/statusline.sh
 ```
@@ -41,7 +41,7 @@ It shows up at Claude Code's next status update; no restart is needed. To update
 `curl` again. To remove it, delete the `statusLine` entry and `~/.claude/statusline/`.
 
 To keep up with changes instead, clone this repo and point `command` at
-`claude/statusline/statusline.sh` in the clone.
+`statusline.sh` in the clone.
 
 ### Optional: the per-model weekly limits
 
@@ -56,7 +56,7 @@ Claude Code tells a status line the plan's all-models weekly figure, not the per
 - It runs at most every 5 minutes, in the background, so the line never waits on it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/roest1/dotfiles/main/claude/statusline/statusline-usage.sh \
+curl -fsSL https://raw.githubusercontent.com/roest1/claude-statusline/main/statusline-usage.sh \
   -o ~/.claude/statusline/statusline-usage.sh
 chmod +x ~/.claude/statusline/statusline-usage.sh
 ```
@@ -72,7 +72,7 @@ the branch's open pull request as a link, `#217`, in the color of its review sta
 pending, green approved, red changes requested, grey draft). Ctrl+click opens it.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/roest1/dotfiles/main/claude/statusline/statusline-github.sh \
+curl -fsSL https://raw.githubusercontent.com/roest1/claude-statusline/main/statusline-github.sh \
   -o ~/.claude/statusline/statusline-github.sh
 chmod +x ~/.claude/statusline/statusline-github.sh
 ```
@@ -149,8 +149,7 @@ What differs there (agy 1.5.29):
 
 ![The end of a Claude Code reply, the empty input box, and under it the status line: Opus 5.5 medium, dotfiles main, a context bar with its auto-compact mark at 36k/400k/1M, and weekly 47% all, 65% fable, resets 2d 0h](session.png)
 
-A real session at 136 columns, in a clone of this repo, with `command` pointed at the
-clone's `statusline.sh` as above. It predates the host in front of the model; with
+A real session at 136 columns, in a clone of roest1/dotfiles. It predates the host in front of the model; with
 `STATUSLINE_HOST` empty the line still looks like this.
 
 | Part | Meaning |
@@ -191,3 +190,8 @@ discards its output. That is how another tool can collect the plan's usage witho
 status line. With the folder absent it costs nothing.
 
 The reference for how it works is the comment at the top of each script.
+
+## Working on it
+
+`./test.sh` draws the line from made-up input at every width, with no login and no network. CI runs
+it with `shellcheck --severity=warning *.sh`.
