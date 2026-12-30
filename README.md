@@ -80,9 +80,9 @@ To keep up with changes instead, clone this repo and point `command` at
 
 ### Optional: the per-model weekly limits
 
-Claude Code tells a status line the plan's all-models weekly figure, not the per-model ones
-(Fable has its own). `statusline-usage.sh` gets those from the endpoint Claude Code's
-`/usage` command reads.
+Claude Code [tells a status line](https://code.claude.com/docs/en/statusline#rate-limit-usage)
+the plan's all-models weekly figure, not the per-model ones (Fable has its own).
+`statusline-usage.sh` gets those from the endpoint Claude Code's `/usage` command reads.
 
 ![Two status lines: statusline.sh alone ends "weekly 47%"; with statusline-usage.sh it ends "weekly (47% all, 65% fable)"](usage.png)
 
@@ -92,7 +92,36 @@ Claude Code tells a status line the plan's all-models weekly figure, not the per
   `api.anthropic.com`, the host it came from. It never prints or stores it.
 - The endpoint is undocumented and may change. When it fails, the line falls back to Claude
   Code's own weekly figure.
-- It runs at most every 5 minutes, in the background, so the line never waits on it.
+- Anthropic has not said this call is allowed. It is a script using your login, not an API
+  key. For a personal plan, the [Consumer Terms](https://www.anthropic.com/legal/consumer-terms)
+  (section 3) restrict access "through automated or non-human means" without an API key or
+  explicit permission, and Claude Code's rules on
+  [authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
+  say the login is "designed to support ordinary use of Claude Code and other native
+  Anthropic applications" (both read 2026-12-30).
+- It asks at most every 5 minutes, in the background, so the line never waits on it. In
+  WezTerm it asks only while someone is there: a window showing the session had a key or a
+  click in the last 30 minutes. A tab you come back to has its figure again within about 6
+  seconds. In another terminal it cannot tell, and asks whenever a session is open.
+
+**Why I run it anyway.** None of this is Anthropic's permission. I think it stays inside what
+those rules are for:
+
+- It asks one thing: your own plan's usage, from the endpoint Claude Code's `/usage` reads.
+  It runs no model.
+- What the credential rules name as not permitted is offering Claude login in another
+  product, routing requests through a plan's login for other users, and collecting or
+  storing logins. This does none of them: your login goes from your machine to Anthropic and
+  nowhere else.
+- It sends curl's own name, not Claude Code's. Anthropic has said it took steps against tools
+  "spoofing the Claude Code harness" (January 2026,
+  [quoted by The Register](https://www.theregister.com/2026/02/20/anthropic_clarifies_ban_third_party_claude_access)).
+- Claude Code starts it, as its status line, and in WezTerm it asks only while you are at the
+  terminal.
+
+It is a workaround. It goes when Claude Code hands a status line the per-model figures, or
+when Anthropic says not to call this. The account at stake is yours, so read the two pages
+before you install it.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/roest1/claude-statusline/main/statusline-usage.sh \

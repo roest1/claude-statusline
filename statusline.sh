@@ -47,7 +47,8 @@
 # ~/.config/dotfiles/bashrc.d/.
 #
 # Cost per run: one jq, no git (HEAD is read from the file), no other forks, plus a detached
-# usage fetch at most every 5 minutes and a detached GitHub fetch (statusline-github.sh) at
+# usage fetch at most every 5 minutes while someone is at the terminal (and while no one is, a
+# check for that at most every 5 seconds), a detached GitHub fetch (statusline-github.sh) at
 # most once a minute per repo and branch, and for the status row a detached `git status`
 # (`statusline.sh --git`) at most every 3 seconds. A host, folder or branch name that is not
 # plain ASCII costs a `wc` each (width, below). Never fails. Needs jq.
@@ -399,16 +400,27 @@ seg() {
   [[ -n "$left" ]] && { s+="$SEP${C_DIM}resets $left$OFF"; plain+=" · resets $left"; }
   printf -v "$1" '%s' "$s"; printf -v "$2" '%d' "${#plain}"
 }
-# The weekly limits from the usage endpoint (statusline-usage.sh), asked at most every 5
-# minutes in the background, and used while under 15 minutes old: then both percents come
-# from that one answer, so they agree. Claude Code's own `seven_day` is the fallback. Both
-# limits reset together today (checked 2026-12-09), so one "resets" covers both.
+# The weekly limits from the usage endpoint (statusline-usage.sh), used while under 15 minutes
+# old: then both percents come from that one answer, so they agree. Claude Code's own
+# `seven_day` is the fallback. Both limits reset together today (checked 2026-12-09), so one
+# "resets" covers both.
+#
+# The endpoint is asked at most every 5 minutes, and only while someone is at the terminal.
+# Finding that out costs a process, so it is left to the script, in the background: once the
+# last request (`usage.try`, which the script writes) is 5 minutes old, it is started at most
+# every 5 seconds. That is the longest a tab you come back to waits for its fetch to start.
+# The 5 seconds are counted for each WezTerm apart (`usage.look…`, named for its socket): on
+# one count, a session in a window nobody is at could take every turn from one somebody is at.
 fable=
 try=0; [[ -f "$rt/usage.try" ]] && read -r try <"$rt/usage.try"
 [[ "$try" =~ ^[0-9]+$ ]] || try=0
+lookf="$rt/usage.look${WEZTERM_UNIX_SOCKET//[^A-Za-z0-9]/-}"
+look=0; [[ -f "$lookf" ]] && read -r look <"$lookf"
+[[ "$look" =~ ^[0-9]+$ ]] || look=0
 # Both are Claude's: agy's limits came in with its input.
-if [[ -z "$agy" ]] && (( EPOCHSECONDS - try >= 300 )) && [[ -f "$here/statusline-usage.sh" ]]; then
-  printf '%d\n' "$EPOCHSECONDS" 2>/dev/null >"$rt/usage.try"
+if [[ -z "$agy" ]] && (( EPOCHSECONDS - try >= 300 && EPOCHSECONDS - look >= 5 )) \
+   && [[ -f "$here/statusline-usage.sh" ]]; then
+  printf '%d\n' "$EPOCHSECONDS" 2>/dev/null >"$lookf"
   setsid -f bash "$here/statusline-usage.sh" "$rt" </dev/null >/dev/null 2>&1
 fi
 if [[ -z "$agy" && -f "$rt/usage" ]] && read -r ua uat uf _ useen <"$rt/usage" \
