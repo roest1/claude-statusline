@@ -92,7 +92,10 @@ Claude Code tells a status line the plan's all-models weekly figure, not the per
   `api.anthropic.com`, the host it came from. It never prints or stores it.
 - The endpoint is undocumented and may change. When it fails, the line falls back to Claude
   Code's own weekly figure.
-- It runs at most every 5 minutes, in the background, so the line never waits on it.
+- It asks at most every 5 minutes, in the background, so the line never waits on it. In
+  WezTerm it asks only while someone is there: a window showing the session had a key or a
+  click in the last 30 minutes. A tab you come back to has its figure again within about 6
+  seconds. In another terminal it cannot tell, and asks whenever a session is open.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/roest1/claude-statusline/main/statusline-usage.sh \

@@ -8,8 +8,17 @@
 # look like they change. Any surprise writes nothing, and the status line falls back to
 # Claude Code's own figure once the cache is 15 minutes old.
 #
-# Measured 2026-12-09: 0.25 s, 2.5 KB, 0.02 s CPU a call, no rate-limit headers. statusline.sh
-# starts this at most every 5 minutes, detached (setsid), so its own run never waits.
+# Measured 2026-12-09: 0.25 s, 2.5 KB, 0.02 s CPU a call, no rate-limit headers.
+#
+# It asks at most every 5 minutes, and only while someone is at the terminal: the figure is
+# for a reader, so a session left open asks nothing. statusline.sh starts this detached
+# (setsid), so its own run never waits, and this decides whether to ask. "At the terminal" is
+# WezTerm's own answer for the mux server the session is in (`wezterm cli list-clients`): a
+# window is connected to it and had a key or a click within IDLE. A window on another machine
+# counts, and so does a tab beside the session. Claude Code does not tell a status line
+# whether its pane has the focus (its input fields, read 2026-12-30). Outside WezTerm nothing
+# says who is there, and it asks whenever a session is open.
+# Measured 2026-12-30 (wezterm 20261229, 50 runs): 11 ms, 14 ms CPU a check.
 #
 # Writes <runtime dir>/usage, one line: "<all %> <all resets_at> <fable %> <fable resets_at>
 # <fetched_at>", percents as integers (the endpoint's `percent`, which /usage shows), times
@@ -43,6 +52,23 @@ rt=${1:?runtime dir}
 mkdir -p "$rt" || exit 1
 exec 9>"$rt/usage.lock"
 flock -n 9 || exit 0                       # another session is already asking
+
+# Seconds without a key or a click after which a connected window counts as left. Long enough
+# to read an answer or watch a turn without touching anything; walking away costs at most 6
+# more requests.
+IDLE=1800
+# jq's status says it: 1 is "nobody there" (no window connected, or all idle), 0 is somebody.
+# Anything else is no answer (no wezterm, a dead socket, a changed format), and then it asks,
+# as it does outside WezTerm. --no-auto-start, or a dead socket makes the CLI start a mux
+# server, which would keep the lock above. 5 seconds bound a server that does not answer.
+if [[ -n "${WEZTERM_UNIX_SOCKET-}" ]]; then
+  timeout 5 wezterm cli --no-auto-start list-clients --format json 2>/dev/null \
+    | jq -e --argjson idle "$IDLE" 'any(.[]; .idle_time.secs < $idle)' >/dev/null 2>&1
+  [[ ${PIPESTATUS[1]} == 1 ]] && exit 0
+fi
+# Before asking, so a failed request waits its 5 minutes too. If it cannot be written,
+# statusline.sh would start this again in 5 seconds, so nothing is asked.
+printf '%d\n' "$EPOCHSECONDS" >"$rt/usage.try" || exit 1
 
 cred="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json"
 tok=$(jq -r '.claudeAiOauth.accessToken // empty' "$cred" 2>/dev/null)
