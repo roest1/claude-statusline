@@ -80,9 +80,9 @@ To keep up with changes instead, clone this repo and point `command` at
 
 ### Optional: the per-model weekly limits
 
-Claude Code tells a status line the plan's all-models weekly figure, not the per-model ones
-(Fable has its own). `statusline-usage.sh` gets those from the endpoint Claude Code's
-`/usage` command reads.
+Claude Code [tells a status line](https://code.claude.com/docs/en/statusline#rate-limit-usage)
+the plan's all-models weekly figure, not the per-model ones (Fable has its own).
+`statusline-usage.sh` gets those from the endpoint Claude Code's `/usage` command reads.
 
 ![Two status lines: statusline.sh alone ends "weekly 47%"; with statusline-usage.sh it ends "weekly (47% all, 65% fable)"](usage.png)
 
@@ -92,6 +92,13 @@ Claude Code tells a status line the plan's all-models weekly figure, not the per
   `api.anthropic.com`, the host it came from. It never prints or stores it.
 - The endpoint is undocumented and may change. When it fails, the line falls back to Claude
   Code's own weekly figure.
+- Anthropic has not said this call is allowed. It is a script using your login, not an API
+  key. For a personal plan, the [Consumer Terms](https://www.anthropic.com/legal/consumer-terms)
+  (section 3) restrict access "through automated or non-human means" without an API key or
+  explicit permission, and Claude Code's rules on
+  [authentication and credential use](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use)
+  say the login is "designed to support ordinary use of Claude Code and other native
+  Anthropic applications" (both read 2026-12-30). Read them and decide.
 - It asks at most every 5 minutes, in the background, so the line never waits on it. In
   WezTerm it asks only while someone is there: a window showing the session had a key or a
   click in the last 30 minutes. A tab you come back to has its figure again within about 6
