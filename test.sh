@@ -69,8 +69,8 @@ check $? "it draws for agy"
 # --setup changes one key of ~/.claude.json and keeps the rest.
 printf '{"keep":1}\n' >"$tmp/.claude.json"
 env -u CLAUDE_CONFIG_DIR HOME="$tmp" "$tmp/statusline.sh" --setup >/dev/null
-test "$(jq -c . "$tmp/.claude.json")" = '{"keep":1,"prStatusFooterEnabled":false}'
-check $? "--setup turns the PR badge off and keeps the rest"
+if [[ "$(jq -c . "$tmp/.claude.json")" == '{"keep":1,"prStatusFooterEnabled":false}' ]]; then ok=0; else ok=1; fi
+check "$ok" "--setup turns the PR badge off and keeps the rest"
 
 # statusline-usage.sh asks the endpoint only while someone is at the terminal.
 mkdir "$tmp/bin" "$tmp/cfg"
